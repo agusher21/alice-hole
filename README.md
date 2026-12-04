@@ -33,7 +33,7 @@ clocks, teapots and cupboards. Her Curiosity keeps her falling.
 - **The Cheshire Cat** fades in and out. It can only hurt you while it is
   visible — a hit costs 12 curiosity, and its grin lingers a moment after it
   vanishes. A curiosity pulse scares it off.
-- **Card soldiers** patrol in formation. A hit costs 10 curiosity.
+- **Card soldiers** patrol in formation, marching in step. A hit costs 10 curiosity.
 - **Floating doors and toppling book stacks** are solid obstacles (−6 curiosity).
 - **The Wonderland Gate** — a giant door with a glowing keyhole — waits at
   **230 m**. Reach it before the fall gets boring. (+500 bonus.)
@@ -54,6 +54,24 @@ object (a door with a keyhole, not a coral arch).
 lamp circle — too close to Lumen Drift's look. It was replaced in full by
 the Rabbit House rework (Dec 4, 2026) under the distinct-theme rule: every
 game gets its own world, background and feel at first sight.
+
+## Animation (v3 run cycle)
+
+Alice **runs** — she never slides. Articulated hips, knees, shoulders and
+elbows: legs alternate with knee bend, arms swing opposite the legs, body
+bobs on each step, dress and apron sway, hair bounces. The cycle speeds up
+with the fall; **Grow** strides bigger, **Shrink** steps quicker and
+smaller; a hit makes her flinch (tuck + fast burst). Card soldiers march
+in step (legs alternate, arms swing); the Cheshire Cat bobs and sways its
+tail while it waits. Character-animation rule: in every game, movement
+must look normal and natural — never stiff, never a sliding mannequin.
+
+## Style: low-poly (v3)
+
+Alice and the whole Rabbit House are **low-poly**: faceted flat-shaded
+geometry — low segment counts, `flatShading` on every material, chunky
+geometric limbs, dress, hair, bookshelves, books, furniture and props.
+Character and world read as one style. Bright daylight palette unchanged.
 
 ## Tech
 

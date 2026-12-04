@@ -124,13 +124,13 @@ scene.add(gateGlow);
 const grins = [];
 function spawnGrin(pos) {
   const g = new THREE.Group();
-  const grinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.8, transparent: true });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xd8ff3a, emissiveIntensity: 3.0, transparent: true });
-  const grin = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 20, Math.PI * 0.9), grinMat);
+  const grinMat = new THREE.MeshStandardMaterial({ flatShading: true, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.8, transparent: true });
+  const eyeMat = new THREE.MeshStandardMaterial({ flatShading: true, color: 0x000000, emissive: 0xd8ff3a, emissiveIntensity: 3.0, transparent: true });
+  const grin = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 5, 8, Math.PI * 0.9), grinMat);
   grin.rotation.set(0, Math.PI / 2, Math.PI + 0.35);
   g.add(grin);
   for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), eyeMat);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 5), eyeMat);
     eye.position.set(0.5, 0.35, s * 0.28);
     g.add(eye);
   }
@@ -410,6 +410,7 @@ function hitPlayer(dmg, label) {
   G.invuln = 1.2;
   G.shake = 0.9;
   G.combo = 1;
+  alice.flinch(); // tuck + fast cycle burst on a hit (v3)
   flashScreen('#ff2a7a', 0.3);
   audio.sfxHit();
   popup(`−${dmg}  ·  ${label}`, '#ff6a8a');
@@ -584,11 +585,13 @@ function updatePlaying(dt) {
   world.applyDepthPalette(G.depth / 230, scene, scene.fog, ambient);
 
   // --- Camera: chase + mouse parallax + shake ---
-  camTarget.set(PLAYER.pos.x * 0.55 + aim.x * 1.6, PLAYER.pos.y * 0.6 + 1.2 - aim.y * 1.0, PLAYER.pos.z - 7);
+  // v3: closer than v2 (z +8.0 not +10.5) so Alice's run cycle reads
+  // clearly in frame — the fix is only real if a human can SEE her legs.
+  camTarget.set(PLAYER.pos.x * 0.55 + aim.x * 1.6, PLAYER.pos.y * 0.55 + 1.0 - aim.y * 1.0, PLAYER.pos.z - 6);
   camPos.set(
     PLAYER.pos.x * 0.75 + aim.x * 1.2,
-    PLAYER.pos.y + 3.4 - aim.y * 0.8,
-    PLAYER.pos.z + 10.5,
+    PLAYER.pos.y + 2.9 - aim.y * 0.8,
+    PLAYER.pos.z + 8.0,
   );
   camera.position.lerp(camPos, Math.min(1, dt * 4));
   camera.lookAt(camTarget);
@@ -605,8 +608,8 @@ function updateTitle(dt) {
   camera.position.set(6.5 + Math.sin(t) * 1.5, 4 + Math.sin(t * 0.7) * 0.6, 15);
   camera.lookAt(0, 1.5, -10);
   alice.group.position.set(Math.sin(t * 0.8) * 2, 1.5 + Math.sin(t * 1.3) * 0.4, 8);
-  
-  alice.update(dt, G.time, aim);
+
+  alice.update(dt, G.time, aim, 3.2); // title: gentle jog in place
   if (gate.userData.update) gate.userData.update(dt, G.time);
   if (caterpillar.userData.update) caterpillar.userData.update(dt, G.time);
 }
@@ -642,7 +645,8 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05) * SPEED;
   const t = clock.elapsedTime;
   world.update(dt, t, G.depth / 230);
-  alice.update(dt, t, aim);
+  // Run cycle follows fall speed (title: gentle jog in place).
+  alice.update(dt, t, aim, G.state === 'playing' ? PLAYER.speed * SIZE[G.sizeState].speed : 3.2);
   if (G.state === 'playing') updatePlaying(dt);
   else if (G.state === 'title') updateTitle(dt);
   updateBursts(dt);
@@ -662,6 +666,11 @@ window.__ALICE = {
   state: () => ({
     ...G, heroStatus, pos: PLAYER.pos.toArray(),
     sizeScale: alice.sizeScale, lightRadius: alice.lightRadius,
+    alicePose: alice.pose(),
+    soldiers: soldiers.map((s) => ({
+      legL: s.userData.legL ? +s.userData.legL.rotation.x.toFixed(2) : null,
+      legR: s.userData.legR ? +s.userData.legR.rotation.x.toFixed(2) : null,
+    })),
     cats: cats.map((c) => ({ visible: c.userData.visible, opacity: +c.userData.opacity.toFixed(2), mode: c.userData.mode, pos: c.position.toArray().map((v) => +v.toFixed(1)) })),
   }),
   start: () => startRun(),

@@ -7,6 +7,9 @@
 // walls, no murky void. The depth palette shifts between warm daylight
 // rooms: cream -> sage-cream -> dusty-rose cream. Everything procedural;
 // zero network. Instanced meshes keep draw calls low.
+// LOW-POLY (v3 update): every mesh is faceted flat-shaded geometry in the
+// same visual language as Alice — boxes, 6-sided cylinders/cones, octagon
+// circles, flatShading on every standard material.
 
 import * as THREE from 'three';
 import {
@@ -129,7 +132,7 @@ export function buildWorld(scene) {
 
   // --- House shaft: big box, inside faces visible, wallpapered -----------
   const shellGeo = new THREE.BoxGeometry(26, 22, 280);
-  const shell = new THREE.Mesh(shellGeo, new THREE.MeshStandardMaterial({
+  const shell = new THREE.Mesh(shellGeo, new THREE.MeshStandardMaterial({ flatShading: true,
     map: wallpaperTexture(), roughness: 0.95, metalness: 0, side: THREE.BackSide,
   }));
   shell.name = 'shell';
@@ -138,7 +141,7 @@ export function buildWorld(scene) {
 
   // --- Wood floor (the bottom of the shaft) --------------------------------
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 280),
-    new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.85 }));
+    new THREE.MeshStandardMaterial({ flatShading: true, map: floorTexture(), roughness: 0.85 }));
   floor.name = 'floor';
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, TUNNEL.floorY, -115);
@@ -146,7 +149,7 @@ export function buildWorld(scene) {
 
   // --- Ceiling beams: dark wood, running along the shaft -------------------
   const beamGeo = new THREE.BoxGeometry(0.7, 0.7, 280);
-  const beamMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  const beamMat = new THREE.MeshStandardMaterial({ flatShading: true, color: 0x5a3a1a, roughness: 0.85 });
   const beams = new THREE.InstancedMesh(beamGeo, beamMat, 4);
   const dummy = new THREE.Object3D();
   [[-10, 14.6], [-3.4, 14.6], [3.4, 14.6], [10, 14.6]].forEach(([x, y], i) => {
@@ -161,7 +164,7 @@ export function buildWorld(scene) {
   // --- Bookshelves: shelf boards + books along both side walls ------------
   // Shelf boards (instanced boxes, warm wood).
   const boardGeo = new THREE.BoxGeometry(0.5, 0.16, 7);
-  const boardMat = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.8 });
+  const boardMat = new THREE.MeshStandardMaterial({ flatShading: true, color: 0x7a4a22, roughness: 0.8 });
   const shelfRows = [];
   for (let z = 6; z > -236; z -= 9) {
     for (const side of [-1, 1]) {
@@ -181,7 +184,7 @@ export function buildWorld(scene) {
   scene.add(boards);
   // Books (instanced, per-instance colour — dusty reds, blues, greens, gold).
   const bookGeo = new THREE.BoxGeometry(0.42, 1.0, 0.55);
-  const bookMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+  const bookMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.75 });
   const bookColors = [0x7a1e2e, 0x2a4a7a, 0x4a7a3a, 0xc9a227, 0x6a3a7a, 0xb06030, 0x3a6a6a];
   const bookCount = shelfRows.length * 9;
   const books = new THREE.InstancedMesh(bookGeo, bookMat, bookCount);
@@ -292,7 +295,7 @@ export function buildWorld(scene) {
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
   });
   for (let i = 0; i < 5; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.5 + rand() * 2, 34, 12, 1, true), shaftMat.clone());
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.5 + rand() * 2, 34, 6, 1, true), shaftMat.clone());
     cone.position.set((rand() * 2 - 1) * 8, 9, -20 - i * 46);
     cone.rotation.z = (rand() - 0.5) * 0.35;
     cone.userData.phase = rand() * Math.PI * 2;
