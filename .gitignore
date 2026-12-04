@@ -2,4 +2,9 @@ node_modules/
 .DS_Store
 *.log
 tools/shots/
+tools/video-frames/
+tools/scene*.mp4
+tools/video-nocap.mp4
+tools/concat.txt
+tools/captions/
 .vercel

@@ -671,6 +671,9 @@ window.__ALICE = {
     const it = list.find((x) => !x.userData.taken);
     if (!it) return false;
     it.position.copy(alice.group.position);
+    // The bob in world.update resets y to baseY every frame — pin baseY
+    // to Alice's height or the teleported item snaps away and never collides.
+    it.userData.baseY = alice.group.position.y;
     return true;
   },
   // Debug: hide/show scene objects by name (shafts, shell, beam).
