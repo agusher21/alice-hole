@@ -19,8 +19,8 @@ Alice falls down the rabbit hole. Her Wonderlight is her life.
 
 ## The rules
 
-- **Wonderlight drains** as you fall (~0.85/s). At 0, the dark takes you.
-- **Teacups** (+12 light) refuel you. Chain pickups for a combo (up to ×5).
+- **Wonderlight drains** as you fall (~0.7/s). At 0, the dark takes you.
+- **Teacups** (+14 light) refuel you. Chain pickups for a combo (up to ×5).
 - **Pocket watches** and **little keys** are worth +150 score each.
 - **🍰 Eat Me cake — GROW:** Alice gets visibly bigger, her light radius
   grows ×1.5 and she falls faster — but her light drains ×1.6 and she is a
@@ -30,9 +30,9 @@ Alice falls down the rabbit hole. Her Wonderlight is her life.
   only ×0.55 and she is harder to hit. Good for slipping past the Cat and
   the card soldiers.
 - **The Cheshire Cat** fades in and out. It can only hurt you while it is
-  visible — a hit costs 15 light, and its grin lingers a moment after it
+  visible — a hit costs 12 light, and its grin lingers a moment after it
   vanishes. A wonder pulse scares it off.
-- **Card soldiers** patrol in formation. A hit costs 12 light.
+- **Card soldiers** patrol in formation. A hit costs 10 light.
 - **Floating doors and thorn clusters** are solid obstacles (−8 light).
 - **The Wonderland Gate** — a giant door with a glowing keyhole — waits at
   **230 m**. Reach it before your light runs out. (+500 bonus.)

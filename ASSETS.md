@@ -13,7 +13,7 @@ All Meshy output is CC BY 4.0 — credit "Meshy" in the game credits + entry.
 | Slot file | Role in the game | Suggested Meshy prompt |
 |---|---|---|
 | `cheshire-cat.glb` | The Cheshire Cat — predator, fades in/out, only dangerous while visible; its grin lingers after it vanishes | "Cheshire Cat from Alice in Wonderland, wide mischievous grin, purple and pink striped fur, floating, stylized 3D game character, no background" |
-| `card-soldier.glb` | Queen's card soldier — patrols in formation, hit costs 12 light | "Playing card soldier from Alice in Wonderland, red heart suit, standing upright like a playing card, holding a spear, stylized 3D game character" |
+| `card-soldier.glb` | Queen's card soldier — patrols in formation, hit costs 10 light | "Playing card soldier from Alice in Wonderland, red heart suit, standing upright like a playing card, holding a spear, stylized 3D game character" |
 | `caterpillar.glb` | The Caterpillar — decorative, sits on a mushroom mid-tunnel, smoking, bobbing | "Blue caterpillar from Alice in Wonderland sitting on a mushroom, hookah pipe, dreamy, stylized 3D game character" |
 | `wonderland-gate.glb` | The Wonderland Gate — giant door with a keyhole at 230 m, the win condition | "Giant ornate golden door with a glowing keyhole, Wonderland style, magical, arch frame, 3D game asset" |
 | `teapot.glb` | Floating teapot drifter (decorative, parallax layer) | "Whimsical teapot, Alice in Wonderland mad tea party style, teal and gold, 3D game prop" |

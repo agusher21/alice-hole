@@ -89,9 +89,9 @@ await captureScene('teacups', 68);
 await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-58); window.__ALICE.setLight(99); window.__ALICE.collectNearest('cake'); });
 await captureScene('grow', 75);
 
-// S5 shrink + Cat — warp near the Cat, drink, Cat fades in and lunges, 6 s
+// S5 shrink + Cat — warp near the Cat, drink, Cat fades in and lunges, 7 s
 await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-48); window.__ALICE.setLight(99); window.__ALICE.collectNearest('bottle'); window.__ALICE.forceCat(); });
-await captureScene('cat', 90);
+await captureScene('cat', 105);
 
 // S6 gate — warp near the gate, drift in, win, 7 game-seconds
 await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-212); window.__ALICE.setLight(99); });

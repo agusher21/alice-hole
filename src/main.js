@@ -171,7 +171,7 @@ const SIZE = {
   grow: { scale: 1.45, drain: 1.6, radius: 1.5, speed: 1.12, hitbox: 1.35 },
   shrink: { scale: 0.62, drain: 0.55, radius: 0.7, speed: 0.85, hitbox: 0.7 },
 };
-const BASE_DRAIN = 0.85; // per second — tuned for 60–90 s runs
+const BASE_DRAIN = 0.7; // per second — tuned so a decent run reaches the gate (~50 s)
 
 const keys = {};
 const aim = { x: 0, y: 0 };
@@ -369,7 +369,7 @@ function collectItem(it) {
   it.userData.taken = true;
   it.visible = false;
   if (kind === 'teacup') {
-    G.light = clamp(G.light + 12, 0, 100);
+    G.light = clamp(G.light + 14, 0, 100);
     G.cups += 1;
     G.combo = Math.min(G.combo + (G.comboTimer > 0 ? 1 : 0), 5);
     G.comboTimer = 3.5;
@@ -482,7 +482,7 @@ function updatePlaying(dt) {
     c.userData.opacity += (targetOp - c.userData.opacity) * Math.min(1, dt * 3);
     c.userData._op = c.userData.opacity;
     if (c.userData.setOpacity) c.userData.setOpacity(Math.max(0.02, c.userData.opacity));
-    if (c.userData.visible && c.userData.mode !== 'lunge' && dist < 14) {
+    if (c.userData.visible && c.userData.mode !== 'lunge' && dist < 11) {
       c.userData.mode = 'lunge';
       c.userData.timer = 1.2;
       audio.sfxCat();
@@ -498,7 +498,7 @@ function updatePlaying(dt) {
     const look = dist < 20 ? alice.group.position : c.position.clone().add(new THREE.Vector3(0, 0, 6));
     c.lookAt(look);
     if (c.userData.visible && dist < 2.4 * sz.hitbox + 1.2 && G.invuln <= 0) {
-      hitPlayer(15, 'CHESHIRE CAT!');
+      hitPlayer(12, 'CHESHIRE CAT!');
       c.position.add(c.position.clone().sub(alice.group.position).normalize().multiplyScalar(9));
       c.userData.mode = 'patrol';
       c.userData.timer = 2.5;
@@ -518,7 +518,7 @@ function updatePlaying(dt) {
     }
     const d = s.position.distanceTo(alice.group.position);
     if (d < 1.6 * sz.hitbox + 1.2 && G.invuln <= 0) {
-      hitPlayer(12, 'CARD SOLDIER!');
+      hitPlayer(10, 'CARD SOLDIER!');
       s.position.x += (s.position.x > alice.group.position.x ? 3 : -3);
       if (G.state !== 'playing') return;
     }
@@ -528,7 +528,7 @@ function updatePlaying(dt) {
   // --- Floating doors: solid obstacles ---
   for (const d of world.doors) {
     if (d.position.distanceTo(alice.group.position) < 2.4 && G.invuln <= 0) {
-      hitPlayer(8, 'A DOOR IN THE WAY!');
+      hitPlayer(6, 'A DOOR IN THE WAY!');
       PLAYER.pos.z += 3;
       if (G.state !== 'playing') return;
     }
@@ -536,7 +536,7 @@ function updatePlaying(dt) {
   // --- Thorns: jutting root clusters ---
   for (const th of world.thornSpots) {
     if (th.pos.distanceTo(alice.group.position) < th.radius + 1.0 * sz.hitbox && G.invuln <= 0) {
-      hitPlayer(8, 'THORNS!');
+      hitPlayer(6, 'THORNS!');
       if (G.state !== 'playing') return;
     }
   }

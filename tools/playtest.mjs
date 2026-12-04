@@ -14,6 +14,10 @@ const SHOTS = path.join(ROOT, 'tools', 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const PORT = 8135;
 const MODE = process.argv[2] || 'all'; // 'all' | 'functional' | 'runs'
+// Runs mode renders smaller (swiftshader fps) and caps dt at 0.05, so
+// speed 5 is the safe ceiling: dt 0.25/frame, Cat lunge 2.5 u/frame stays
+// inside its 3.6 u hit radius (speed 8 would tunnel past hits).
+const SPEED = 5;
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.glb': 'model/gltf-binary', '.json': 'application/json',
@@ -35,7 +39,7 @@ await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 const require = createRequire(import.meta.url);
 const { chromium } = require('/home/hatch/workspace/kiroween/tombstone-tasks/node_modules/playwright');
 const browser = await chromium.launch({ channel: 'chromium', args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+const page = await browser.newPage({ viewport: MODE === 'runs' ? { width: 640, height: 360 } : { width: 960, height: 540 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 // The GLB slots 404 by design (no Meshy files yet — procedural fallback);
@@ -54,7 +58,6 @@ const sleep = (ms) => page.waitForTimeout(ms);
 
 // fx=0 skips bloom (software rendering); speed multiplies game time so
 // headless swiftshader (few fps, dt capped at 0.05) still advances the game.
-const SPEED = MODE === 'runs' ? 3 : 5;
 await page.goto(`http://127.0.0.1:${PORT}/?fx=0&speed=${SPEED}`, { waitUntil: 'load', timeout: 30000 });
 await sleep(2500);
 if (MODE !== 'runs') {
@@ -89,12 +92,12 @@ check('Alice steers up (y increases)', s.pos[1] > 1.5, `y=${s.pos[1].toFixed(1)}
 check('depth increases as she falls', s.depth > 2, `depth=${s.depth.toFixed(1)}m`);
 await page.screenshot({ path: path.join(SHOTS, '02-descent.png') });
 
-// --- Light drains --- (a teacup picked up mid-window adds +12, so account
+// --- Light drains --- (a teacup picked up mid-window adds +14, so account
 // for cups gained and game-seconds elapsed instead of a raw light delta)
 const light0 = s.light, cups0 = s.cups, el0 = s.elapsed;
 await sleep(3000);
 s = await state();
-const expectMax = light0 - 0.4 * (s.elapsed - el0) + 12 * (s.cups - cups0);
+const expectMax = light0 - 0.4 * (s.elapsed - el0) + 14 * (s.cups - cups0);
 check('Wonderlight drains over time', s.light <= expectMax, `${light0.toFixed(1)} -> ${s.light.toFixed(1)} (elapsed +${(s.elapsed - el0).toFixed(1)}s, cups +${s.cups - cups0})`);
 
 // --- Teacup refuel (teleport nearest cup to Alice) ---
@@ -102,7 +105,7 @@ await page.evaluate(() => window.__ALICE.setLight(50));
 await page.evaluate(() => window.__ALICE.collectNearest('teacup'));
 await sleep(400);
 s = await state();
-check('teacup refuels light (+12)', s.light > 50, `light=${s.light.toFixed(1)} (was 50)`);
+check('teacup refuels light (+14)', s.light > 50, `light=${s.light.toFixed(1)} (was 50)`);
 check('teacup counted', s.cups >= 1, `cups=${s.cups}`);
 await page.screenshot({ path: path.join(SHOTS, '03-teacup.png') });
 
@@ -125,7 +128,7 @@ await page.evaluate(() => window.__ALICE.setLight(80));
 await page.evaluate(() => window.__ALICE.forceCat());
 await sleep(1500);
 s = await state();
-check('Cat hit deducts light (-15)', s.light < 80, `light=${s.light.toFixed(1)} (was 80)`);
+check('Cat hit deducts light (-12)', s.light < 80, `light=${s.light.toFixed(1)} (was 80)`);
 await page.screenshot({ path: path.join(SHOTS, '06-cat.png') });
 
 // --- Gate reachable: warp near the gate, drift in, win ---
@@ -168,7 +171,7 @@ for (let run = 0; run < 3; run++) {
     else if (x < -2) await page.keyboard.press('d');
     return true;
   };
-  while (Date.now() - t0 < 120000) {
+  while (Date.now() - t0 < 240000) {
     if (!(await steer())) break;
     await sleep(700);
   }
