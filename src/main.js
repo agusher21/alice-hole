@@ -1,11 +1,13 @@
-// main.js — ALICE HOLE (Meshy Game On)
+// main.js — ALICE HOLE v2: the Rabbit House (Meshy Game On)
 //
 // Loop: title (attract) -> playing -> won / lost -> restart.
-// Alice falls down the rabbit hole. Her Wonderlight is her life: it drains
-// as she falls, teacups refuel it, and the Wonderland Gate waits at 230 m.
-// Eat Me cake grows her (wider light, faster drain); Drink Me shrinks her
-// (slower drain, smaller target). The Cheshire Cat only hunts while visible.
-// CDP hooks: window.__ALICE = { state(), start(), setLight(v), warp(z),
+// Alice falls through a BRIGHT house shaft. Her Curiosity is her life: it
+// drains as she falls, teacups refuel it, and the Wonderland Gate waits at
+// 230 m. Eat Me cake grows her (faster fall, faster drain); Drink Me shrinks
+// her (slower drain, smaller target). The Cheshire Cat only hunts while
+// visible. v2 killed the v1 dark tunnel + light radius (the Lumen Drift
+// look): the house is lit by daylight and the meter is a HUD bar only.
+// CDP hooks: window.__ALICE = { state(), start(), setCuriosity(v), warp(z),
 //   score(), setSize(s), forceCat(), collectNearest(kind) }
 // URL param ?auto=1 starts the run automatically (for screenshot capture).
 
@@ -17,7 +19,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, TUNNEL } from './world.js';
 import { createAlice } from './alice.js';
 import {
-  makeCheshire, makeCardSoldier, makeCaterpillar, makeGateDoor, makeMushroom,
+  makeCheshire, makeCardSoldier, makeCaterpillar, makeGateDoor, makePottedPlant,
   glowTexture, heroStatus,
 } from './creatures.js';
 import * as audio from './audio.js';
@@ -38,8 +40,8 @@ renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d0805);
-scene.fog = new THREE.FogExp2(0x0d0805, 0.02);
+scene.background = new THREE.Color(0xf6ead0);
+scene.fog = new THREE.FogExp2(0xf6ead0, 0.012);
 
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 400);
 camera.position.set(0, 4, 16);
@@ -50,9 +52,9 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.in
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const ambient = new THREE.AmbientLight(0x241a10, 1.0);
+const ambient = new THREE.AmbientLight(0xfff2d8, 1.6);
 scene.add(ambient);
-const hemi = new THREE.HemisphereLight(0x2a4a5a, 0x1a120a, 0.55);
+const hemi = new THREE.HemisphereLight(0xfff8e0, 0x9a8a6a, 0.9);
 scene.add(hemi);
 
 // ---------------------------------------------------------------------------
@@ -64,6 +66,7 @@ const world = buildWorld(scene);
 // mark those slots resolved here instead of leaving them 'pending'.
 heroStatus.teapot = 'procedural';
 heroStatus.pocketWatch = 'procedural';
+heroStatus.mushroom = 'procedural';
 const alice = createAlice(scene);
 const [caterpillar, gate] = await Promise.all([makeCaterpillar(), makeGateDoor()]);
 
@@ -100,14 +103,14 @@ const soldiers = [];
   }
 }
 
-// The Caterpillar on his mushroom, mid-tunnel, decorative.
+// The Caterpillar on his potted plant, mid-house, decorative.
 caterpillar.position.set(-7, -4.5, -115);
 scene.add(caterpillar);
 {
-  const mush = await makeMushroom();
-  mush.position.set(-7, -6.2, -115);
-  mush.scale.setScalar(1.6);
-  scene.add(mush);
+  const plant = makePottedPlant();
+  plant.position.set(-7, -6.2, -115);
+  plant.scale.setScalar(1.6);
+  scene.add(plant);
 }
 
 // The Wonderland Gate — a giant door with a keyhole at the end of the hole.
@@ -142,7 +145,7 @@ function spawnGrin(pos) {
 // ---------------------------------------------------------------------------
 const G = {
   state: 'title', // title | playing | won | lost
-  light: 100,     // 0..100 — Wonderlight: health, vision, score
+  curiosity: 100, // 0..100 — Curiosity: the single resource (HUD bar only)
   score: 0,
   combo: 1,
   comboTimer: 0,
@@ -164,17 +167,18 @@ const PLAYER = {
   vertical: 6.5,
 };
 
-// Size multipliers: grow = wider light + faster drain + bigger target;
-// shrink = tighter light + slower drain + smaller target.
+// Size multipliers: grow = bigger + faster fall + faster drain + bigger
+// target; shrink = smaller + slower fall + slower drain + smaller target.
 const SIZE = {
-  normal: { scale: 1, drain: 1.0, radius: 1.0, speed: 1.0, hitbox: 1.0 },
-  grow: { scale: 1.45, drain: 1.6, radius: 1.5, speed: 1.12, hitbox: 1.35 },
-  shrink: { scale: 0.62, drain: 0.55, radius: 0.7, speed: 0.85, hitbox: 0.7 },
+  normal: { scale: 1, drain: 1.0, speed: 1.0, hitbox: 1.0 },
+  grow: { scale: 1.45, drain: 1.6, speed: 1.12, hitbox: 1.35 },
+  shrink: { scale: 0.62, drain: 0.55, speed: 0.85, hitbox: 0.7 },
 };
 const BASE_DRAIN = 0.65; // per second — tuned so a decent run reaches the gate (~50 s)
 
 const keys = {};
 const aim = { x: 0, y: 0 };
+let mouseActiveUntil = 0; // mouse steers while it moved in the last 1.5 s
 const bursts = [];
 
 function burstAt(pos, color, scale) {
@@ -195,8 +199,8 @@ function burstAt(pos, color, scale) {
 // ---------------------------------------------------------------------------
 const hudTop = $('hud-top');
 const hint = $('hint');
-const lightBar = $('light-bar');
-const lightNum = $('light-num');
+const curiosityBar = $('curiosity-bar');
+const curiosityNum = $('curiosity-num');
 const sizeBadge = $('size-badge');
 const scoreEl = $('score');
 const depthEl = $('depth');
@@ -213,12 +217,12 @@ function popup(text, color) {
 }
 
 function updateHUD() {
-  const l = clamp(G.light, 0, 100);
-  lightBar.style.width = `${l}%`;
-  lightBar.style.background = l > 50
-    ? 'linear-gradient(90deg,#ff9d00,#ffd76a)'
-    : l > 25 ? 'linear-gradient(90deg,#ff6a00,#ffb347)' : 'linear-gradient(90deg,#ff2a7a,#ff6a5e)';
-  lightNum.textContent = `${Math.ceil(l)}  ·  RADIUS ${alice.lightRadius.toFixed(0)}m`;
+  const l = clamp(G.curiosity, 0, 100);
+  curiosityBar.style.width = `${l}%`;
+  curiosityBar.style.background = l > 50
+    ? 'linear-gradient(90deg,#e86a92,#ffc46a)'
+    : l > 25 ? 'linear-gradient(90deg,#d84a6a,#ffb347)' : 'linear-gradient(90deg,#b02a4a,#ff8a5e)';
+  curiosityNum.textContent = `${Math.ceil(l)}`;
   scoreEl.textContent = Math.floor(G.score).toLocaleString('en-US');
   depthEl.textContent = `DEPTH ${Math.floor(G.depth)} m  ·  ${Math.floor(G.elapsed)}s`;
   cupsEl.textContent = `☕ TEACUPS ${G.cups}`;
@@ -242,7 +246,7 @@ function flashScreen(color, opacity) {
 // Flow
 // ---------------------------------------------------------------------------
 function resetRun() {
-  G.light = 100; G.score = 0; G.combo = 1; G.comboTimer = 0;
+  G.curiosity = 100; G.score = 0; G.combo = 1; G.comboTimer = 0;
   G.depth = 0; G.time = 0; G.elapsed = 0; G.invuln = 0; G.pulseCd = 0; G.shake = 0;
   G.cups = 0; G.sizeState = 'normal'; G.markersFired = new Set();
   PLAYER.pos.set(0, 1.5, 8);
@@ -261,7 +265,7 @@ function resetRun() {
     s.position.set(s.userData.homeX, 1.5, s.userData.homeZ);
     s.userData.stun = 0;
   });
-  alice.setLight(1, 1);
+  
   updateHUD();
 }
 
@@ -278,10 +282,10 @@ function startRun() {
 
 function endRun(won) {
   G.state = won ? 'won' : 'lost';
-  $('end-title').textContent = won ? 'THE GATE OPENS' : 'THE LIGHT WENT OUT';
+  $('end-title').textContent = won ? 'THE GATE OPENS' : 'TOO DULL';
   $('end-sub').textContent = won
-    ? 'WONDERLAND REMEMBERS YOUR LIGHT'
-    : 'THE DARK KEEPS WHAT IT TAKES';
+    ? 'CURIOSITY CARRIED YOU HOME'
+    : 'THE FALL GOT BORING';
   $('end-score').textContent =
     `SCORE ${Math.floor(G.score).toLocaleString('en-US')}  ·  DEPTH ${Math.floor(G.depth)} m  ·  ${Math.floor(G.elapsed)}s`;
   $('end-screen').classList.remove('hidden');
@@ -302,8 +306,8 @@ function setSize(s) {
 }
 
 function doPulse() {
-  if (G.state !== 'playing' || G.pulseCd > 0 || G.light <= 8) return;
-  G.light -= 6;
+  if (G.state !== 'playing' || G.pulseCd > 0 || G.curiosity <= 8) return;
+  G.curiosity -= 6;
   G.pulseCd = 1.5;
   audio.sfxPulse();
   burstAt(alice.group.position, 0xffc46a, 26);
@@ -342,6 +346,7 @@ window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('mousemove', (e) => {
   aim.x = (e.clientX / window.innerWidth) * 2 - 1;
   aim.y = (e.clientY / window.innerHeight) * 2 - 1;
+  mouseActiveUntil = performance.now() + 1500;
 });
 window.addEventListener('mousedown', () => { if (G.state === 'playing') doPulse(); });
 
@@ -358,8 +363,8 @@ window.addEventListener('resize', () => {
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 const DEPTH_MARKERS = [
-  [50, '50 m — THE HOLE DEEPENS'],
-  [100, '100 m — TEA THINGS DRIFT BY'],
+  [50, '50 m — THE HOUSE KEEPS GOING DOWN'],
+  [100, '100 m — BOOKSHELVES EVERYWHERE'],
   [150, '150 m — THE CAT IS WATCHING'],
   [200, '200 m — THE GATE IS NEAR'],
 ];
@@ -369,7 +374,7 @@ function collectItem(it) {
   it.userData.taken = true;
   it.visible = false;
   if (kind === 'teacup') {
-    G.light = clamp(G.light + 14, 0, 100);
+    G.curiosity = clamp(G.curiosity + 14, 0, 100);
     G.cups += 1;
     G.combo = Math.min(G.combo + (G.comboTimer > 0 ? 1 : 0), 5);
     G.comboTimer = 3.5;
@@ -401,14 +406,14 @@ function collectItem(it) {
 
 function hitPlayer(dmg, label) {
   if (G.invuln > 0) return;
-  G.light = clamp(G.light - dmg, 0, 100);
+  G.curiosity = clamp(G.curiosity - dmg, 0, 100);
   G.invuln = 1.2;
   G.shake = 0.9;
   G.combo = 1;
   flashScreen('#ff2a7a', 0.3);
   audio.sfxHit();
   popup(`−${dmg}  ·  ${label}`, '#ff6a8a');
-  if (G.light <= 0) endRun(false);
+  if (G.curiosity <= 0) endRun(false);
 }
 
 function updatePlaying(dt) {
@@ -416,21 +421,27 @@ function updatePlaying(dt) {
   G.time += dt;
   const sz = SIZE[G.sizeState];
 
-  // --- Movement: auto-fall + steer ---
+  // --- Movement: auto-fall + steer (keys, or mouse when no key held) ---
   const mx = (keys['a'] || keys['arrowleft'] ? -1 : 0) + (keys['d'] || keys['arrowright'] ? 1 : 0);
   const my = (keys['w'] || keys['arrowup'] ? 1 : 0) + (keys['s'] || keys['arrowdown'] ? -1 : 0);
   PLAYER.pos.x = clamp(PLAYER.pos.x + mx * PLAYER.strafe * dt, -TUNNEL.halfWidth + 2, TUNNEL.halfWidth - 2);
   PLAYER.pos.y = clamp(PLAYER.pos.y + my * PLAYER.vertical * dt, TUNNEL.floorY + 1.5, TUNNEL.ceilY - 1.5);
+  if (mx === 0 && my === 0 && performance.now() < mouseActiveUntil) {
+    const tx = aim.x * 10;
+    const ty = 1.5 + (-aim.y) * 6;
+    PLAYER.pos.x = clamp(PLAYER.pos.x + (tx - PLAYER.pos.x) * Math.min(1, dt * 2.5), -TUNNEL.halfWidth + 2, TUNNEL.halfWidth - 2);
+    PLAYER.pos.y = clamp(PLAYER.pos.y + (ty - PLAYER.pos.y) * Math.min(1, dt * 2.5), TUNNEL.floorY + 1.5, TUNNEL.ceilY - 1.5);
+  }
   PLAYER.pos.z -= PLAYER.speed * sz.speed * dt;
   alice.group.position.copy(PLAYER.pos);
   alice.group.rotation.z = lerp(alice.group.rotation.z, -mx * 0.22, dt * 6);
   alice.group.rotation.x = lerp(alice.group.rotation.x, my * 0.14, dt * 6);
 
-  // --- Wonderlight: the single resource ---
-  G.light -= BASE_DRAIN * sz.drain * dt;
-  if (G.light <= 0) { G.light = 0; endRun(false); return; }
-  alice.setLight(G.light / 100, sz.radius);
-  audio.setDanger(G.light < 35 ? 1 - G.light / 35 : 0);
+  // --- Curiosity: the single resource ---
+  G.curiosity -= BASE_DRAIN * sz.drain * dt;
+  if (G.curiosity <= 0) { G.curiosity = 0; endRun(false); return; }
+  
+  audio.setDanger(G.curiosity < 35 ? 1 - G.curiosity / 35 : 0);
 
   if (G.comboTimer > 0) {
     G.comboTimer -= dt;
@@ -482,7 +493,7 @@ function updatePlaying(dt) {
     c.userData.opacity += (targetOp - c.userData.opacity) * Math.min(1, dt * 3);
     c.userData._op = c.userData.opacity;
     if (c.userData.setOpacity) c.userData.setOpacity(Math.max(0.02, c.userData.opacity));
-    if (c.userData.visible && c.userData.mode !== 'lunge' && dist < 11) {
+    if (c.userData.visible && c.userData.mode !== 'lunge' && dist < 11 && G.time > (c.userData.coolUntil || 0)) {
       c.userData.mode = 'lunge';
       c.userData.timer = 1.2;
       audio.sfxCat();
@@ -502,6 +513,10 @@ function updatePlaying(dt) {
       c.position.add(c.position.clone().sub(alice.group.position).normalize().multiplyScalar(9));
       c.userData.mode = 'patrol';
       c.userData.timer = 2.5;
+      // One hit per pass: without this the Cat re-lunges the very next
+      // frame (the lunge trigger never checked the timer) and hits twice
+      // for -24 before Alice can fall past it.
+      c.userData.coolUntil = G.time + 3;
       if (G.state !== 'playing') return;
     }
     if (c.userData.update) c.userData.update(dt, G.time + c.userData.phase);
@@ -533,10 +548,10 @@ function updatePlaying(dt) {
       if (G.state !== 'playing') return;
     }
   }
-  // --- Thorns: jutting root clusters ---
-  for (const th of world.thornSpots) {
+  // --- Book stacks: toppling piles jutting into the path ---
+  for (const th of world.bookSpots) {
     if (th.pos.distanceTo(alice.group.position) < th.radius + 1.0 * sz.hitbox && G.invuln <= 0) {
-      hitPlayer(6, 'THORNS!');
+      hitPlayer(6, 'BOOK STACK!');
       if (G.state !== 'playing') return;
     }
   }
@@ -590,7 +605,7 @@ function updateTitle(dt) {
   camera.position.set(6.5 + Math.sin(t) * 1.5, 4 + Math.sin(t * 0.7) * 0.6, 15);
   camera.lookAt(0, 1.5, -10);
   alice.group.position.set(Math.sin(t * 0.8) * 2, 1.5 + Math.sin(t * 1.3) * 0.4, 8);
-  alice.setLight(0.9, 1);
+  
   alice.update(dt, G.time, aim);
   if (gate.userData.update) gate.userData.update(dt, G.time);
   if (caterpillar.userData.update) caterpillar.userData.update(dt, G.time);
@@ -637,7 +652,7 @@ function animate() {
 }
 
 alice.group.position.copy(PLAYER.pos);
-alice.setLight(0.9, 1);
+
 animate();
 
 // ---------------------------------------------------------------------------
@@ -650,7 +665,15 @@ window.__ALICE = {
     cats: cats.map((c) => ({ visible: c.userData.visible, opacity: +c.userData.opacity.toFixed(2), mode: c.userData.mode, pos: c.position.toArray().map((v) => +v.toFixed(1)) })),
   }),
   start: () => startRun(),
-  setLight: (v) => { G.light = clamp(v, 0, 100); },
+  setCuriosity: (v) => { G.curiosity = clamp(v, 0, 100); },
+  setLight: (v) => { G.curiosity = clamp(v, 0, 100); }, // v1 alias
+  // Brightness probe for the playtest: background luminance must read
+  // bright (v1's dark tunnel was ~0.05; the house is ~0.9).
+  sceneInfo: () => {
+    const c = scene.background;
+    const lum = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+    return { bg: '#' + c.getHexString(), luminance: +lum.toFixed(2), ambient: +ambient.intensity.toFixed(2) };
+  },
   warp: (z) => { PLAYER.pos.z = z; alice.group.position.copy(PLAYER.pos); },
   score: () => Math.floor(G.score),
   setSize: (s) => setSize(s),

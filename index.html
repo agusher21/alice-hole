@@ -3,52 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ALICE HOLE — down the rabbit hole</title>
+<title>ALICE HOLE — the Rabbit House</title>
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0d0805; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f6ead0; }
   #game-container { position: fixed; inset: 0; }
   canvas { display: block; }
-  .hud { position: fixed; z-index: 10; color: #ffe9b0; font-family: 'Segoe UI', system-ui, sans-serif;
-         text-shadow: 0 0 12px rgba(255, 200, 90, .55); user-select: none; pointer-events: none; }
+  .hud { position: fixed; z-index: 10; color: #4a2e12; font-family: 'Segoe UI', system-ui, sans-serif;
+         text-shadow: 0 0 10px rgba(255, 250, 235, .9); user-select: none; pointer-events: none; }
   #hud-top { top: 18px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
-  #light-wrap { width: 260px; }
-  #light-label { font-size: 13px; letter-spacing: .35em; margin-bottom: 6px; color: #ffd76a; }
-  #light-bar-outer { height: 14px; border: 1px solid rgba(255, 214, 130, .65); border-radius: 7px;
-                    background: rgba(0, 0, 0, .55); overflow: hidden; box-shadow: 0 0 18px rgba(255, 190, 60, .25); }
-  #light-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #ff9d00, #ffd76a);
+  #curiosity-wrap { width: 260px; }
+  #curiosity-label { font-size: 13px; letter-spacing: .35em; margin-bottom: 6px; color: #a03a5a; }
+  #curiosity-bar-outer { height: 14px; border: 1px solid rgba(120, 70, 20, .5); border-radius: 7px;
+                    background: rgba(255, 250, 235, .75); overflow: hidden; box-shadow: 0 0 14px rgba(160, 58, 90, .2); }
+  #curiosity-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #e86a92, #ffc46a);
               border-radius: 6px; transition: width .15s linear; }
-  #light-num { font-size: 12px; margin-top: 5px; letter-spacing: .12em; color: #ffdf9e; }
+  #curiosity-num { font-size: 12px; margin-top: 5px; letter-spacing: .12em; color: #6a4a1a; }
   #size-badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 10px;
-                font-size: 12px; font-weight: 700; letter-spacing: .22em; border: 1px solid rgba(255,255,255,.35);
-                background: rgba(0,0,0,.5); color: #cfe8ff; }
-  #size-badge.grow { color: #ffd76a; border-color: #ffd76a; box-shadow: 0 0 14px rgba(255, 200, 60, .5); }
-  #size-badge.shrink { color: #8ef0ff; border-color: #8ef0ff; box-shadow: 0 0 14px rgba(80, 220, 255, .5); }
+                font-size: 12px; font-weight: 700; letter-spacing: .22em; border: 1px solid rgba(90, 60, 20, .5);
+                background: rgba(255, 250, 235, .8); color: #4a6a8a; }
+  #size-badge.grow { color: #a06000; border-color: #c9a227; box-shadow: 0 0 14px rgba(201, 162, 39, .45); }
+  #size-badge.shrink { color: #2a7a8a; border-color: #2a7a8a; box-shadow: 0 0 14px rgba(42, 122, 138, .4); }
   #score-wrap { text-align: right; }
-  #score { font-size: 30px; font-weight: 700; letter-spacing: .06em; line-height: 1; }
-  #depth { font-size: 13px; letter-spacing: .2em; margin-top: 4px; color: #8ef0ff; text-shadow: 0 0 12px rgba(80, 220, 255, .6); }
-  #cups { font-size: 13px; letter-spacing: .2em; margin-top: 4px; color: #ffb3d9; text-shadow: 0 0 12px rgba(255, 120, 200, .6); }
+  #score { font-size: 30px; font-weight: 700; letter-spacing: .06em; line-height: 1; color: #4a2e12; }
+  #depth { font-size: 13px; letter-spacing: .2em; margin-top: 4px; color: #4a7a5a; text-shadow: 0 0 10px rgba(255, 250, 235, .9); }
+  #cups { font-size: 13px; letter-spacing: .2em; margin-top: 4px; color: #a03a5a; text-shadow: 0 0 10px rgba(255, 250, 235, .9); }
   #combo { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700;
-           letter-spacing: .25em; color: #ffd76a; text-shadow: 0 0 16px rgba(255, 200, 60, .8); opacity: 0; }
+           letter-spacing: .25em; color: #a03a5a; text-shadow: 0 0 14px rgba(255, 250, 235, .95); opacity: 0; }
   #hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 12.5px;
-          letter-spacing: .14em; color: rgba(220, 235, 255, .65); text-shadow: 0 0 8px rgba(0,0,0,.9); white-space: nowrap; }
+          letter-spacing: .14em; color: rgba(74, 46, 18, .75); text-shadow: 0 0 8px rgba(255, 250, 235, .9); white-space: nowrap; }
   #vignette { position: fixed; inset: 0; z-index: 5; pointer-events: none;
-              background: radial-gradient(ellipse at center, transparent 62%, rgba(5,2,8,.4) 100%); }
+              background: radial-gradient(ellipse at center, transparent 68%, rgba(120, 80, 30, .16) 100%); }
   .overlay { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center;
-             justify-content: center; text-align: center; color: #fff;
-             font-family: 'Segoe UI', system-ui, sans-serif; background: radial-gradient(ellipse at 50% 62%, rgba(10,5,2,.10) 0%, rgba(10,5,2,.5) 100%); }
+             justify-content: center; text-align: center; color: #4a2e12;
+             font-family: 'Segoe UI', system-ui, sans-serif; background: radial-gradient(ellipse at 50% 62%, rgba(246, 234, 208, .25) 0%, rgba(246, 234, 208, .78) 100%); }
   .overlay.hidden { display: none; }
-  .title { font-size: 76px; font-weight: 800; letter-spacing: .2em; margin: 0 0 6px 0; color: #ffe9b0;
-           text-shadow: 0 0 24px rgba(255, 190, 60, .9), 0 0 70px rgba(255, 140, 200, .45); }
-  .subtitle { font-size: 19px; letter-spacing: .3em; color: #8ef0ff; text-shadow: 0 0 18px rgba(60, 220, 255, .8); margin-bottom: 26px; }
-  .tagline { font-size: 15px; color: rgba(235, 242, 255, .88); max-width: 600px; line-height: 1.7; margin-bottom: 30px; }
-  .controls { font-size: 13.5px; letter-spacing: .12em; color: rgba(220, 235, 255, .8); line-height: 2; margin-bottom: 34px; }
-  .controls b { color: #ffd76a; }
-  .press { font-size: 17px; letter-spacing: .4em; color: #ffe9b0; animation: pulse 1.6s ease-in-out infinite; }
+  .title { font-size: 76px; font-weight: 800; letter-spacing: .2em; margin: 0 0 6px 0; color: #8a4a2a;
+           text-shadow: 0 0 24px rgba(255, 220, 140, .9), 0 2px 0 rgba(255, 255, 255, .6); }
+  .subtitle { font-size: 19px; letter-spacing: .3em; color: #4a7a5a; text-shadow: 0 0 14px rgba(255, 250, 235, .9); margin-bottom: 26px; }
+  .tagline { font-size: 15px; color: rgba(74, 46, 18, .92); max-width: 600px; line-height: 1.7; margin-bottom: 30px; }
+  .controls { font-size: 13.5px; letter-spacing: .12em; color: rgba(74, 46, 18, .85); line-height: 2; margin-bottom: 34px; }
+  .controls b { color: #a03a5a; }
+  .press { font-size: 17px; letter-spacing: .4em; color: #8a4a2a; animation: pulse 1.6s ease-in-out infinite; }
   @keyframes pulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
-  .result-score { font-size: 34px; font-weight: 700; color: #ffd76a; margin: 10px 0 26px 0; letter-spacing: .08em;
-                  text-shadow: 0 0 22px rgba(255, 190, 60, .8); }
+  .result-score { font-size: 34px; font-weight: 700; color: #8a4a2a; margin: 10px 0 26px 0; letter-spacing: .08em;
+                  text-shadow: 0 0 18px rgba(255, 220, 140, .8); }
   .foot { position: absolute; bottom: 18px; width: 100%; text-align: center; font-size: 11.5px; letter-spacing: .18em;
-          color: rgba(200, 220, 255, .5); }
+          color: rgba(74, 46, 18, .55); }
   #flash { position: fixed; inset: 0; z-index: 15; pointer-events: none; background: #ff2a7a; opacity: 0; }
 </style>
 <script type="importmap">
@@ -66,10 +66,10 @@
 <div id="flash"></div>
 
 <div id="hud-top" class="hud" style="display:none">
-  <div id="light-wrap">
-    <div id="light-label">✦ WONDERLIGHT</div>
-    <div id="light-bar-outer"><div id="light-bar"></div></div>
-    <div id="light-num">100</div>
+  <div id="curiosity-wrap">
+    <div id="curiosity-label">✦ CURIOSITY</div>
+    <div id="curiosity-bar-outer"><div id="curiosity-bar"></div></div>
+    <div id="curiosity-num">100</div>
     <div id="size-badge">SIZE · NORMAL</div>
   </div>
   <div id="score-wrap">
@@ -79,20 +79,22 @@
   </div>
 </div>
 <div id="combo" class="hud"></div>
-<div id="hint" class="hud" style="display:none">WASD / ARROWS — steer &nbsp;·&nbsp; MOUSE — aim light &nbsp;·&nbsp; SPACE / CLICK — wonder pulse &nbsp;·&nbsp; R — restart</div>
+<div id="hint" class="hud" style="display:none">WASD / ARROWS — steer &nbsp;·&nbsp; MOUSE — steer &nbsp;·&nbsp; SPACE / CLICK — curiosity pulse &nbsp;·&nbsp; R — restart</div>
 
 <div id="title-screen" class="overlay">
   <h1 class="title">ALICE HOLE</h1>
-  <div class="subtitle">DOWN THE RABBIT HOLE</div>
-  <div class="tagline">Alice is falling, and the dark is hungry. Your Wonderlight is your life:
-    feed it with teacups, dodge the Cheshire Cat, and mind what you eat and drink —
-    cake makes you big, the bottle makes you small. Reach the Wonderland Gate at 230&nbsp;m.</div>
+  <div class="subtitle">THE RABBIT HOUSE</div>
+  <div class="tagline">Alice is falling through a house that goes down forever — past bookshelves,
+    clocks, teapots and cupboards. Her Curiosity keeps her falling: feed it with
+    teacups, dodge the Cheshire Cat, and mind what you eat and drink — cake makes
+    you big, the bottle makes you small. Reach the Wonderland Gate at 230&nbsp;m
+    before the fall gets boring.</div>
   <div class="controls">
-    <b>WASD / ARROWS</b> — steer the fall &nbsp;&nbsp; <b>MOUSE</b> — aim the light<br>
-    <b>SPACE / CLICK</b> — wonder pulse (repels the Cat, costs light)<br>
-    <b style="color:#ffd76a">🍰 Eat Me</b> — GROW: wider light, faster drain &nbsp;·&nbsp;
-    <b style="color:#8ef0ff">🧪 Drink Me</b> — SHRINK: slower drain, smaller target<br>
-    Collect <b style="color:#ffb3d9">☕ teacups</b> to refuel &nbsp;·&nbsp; watches &amp; keys add score
+    <b>WASD / ARROWS</b> — steer the fall &nbsp;&nbsp; <b>MOUSE</b> — steer<br>
+    <b>SPACE / CLICK</b> — curiosity pulse (repels the Cat, costs 6 curiosity)<br>
+    <b style="color:#a06000">🍰 Eat Me</b> — GROW: bigger, faster fall, faster drain &nbsp;·&nbsp;
+    <b style="color:#2a7a8a">🧪 Drink Me</b> — SHRINK: slower drain, smaller target<br>
+    Collect <b style="color:#a03a5a">☕ teacups</b> to stay curious &nbsp;·&nbsp; watches &amp; keys add score
   </div>
   <div class="press">— PRESS ENTER TO FALL —</div>
   <div class="foot">ALICE IN WONDERLAND (1865) · PUBLIC DOMAIN · THREE.JS · MESHY GAME ON</div>
@@ -100,7 +102,7 @@
 
 <div id="end-screen" class="overlay hidden">
   <h1 class="title" id="end-title">THE GATE OPENS</h1>
-  <div class="subtitle" id="end-sub">WONDERLAND REMEMBERS YOUR LIGHT</div>
+  <div class="subtitle" id="end-sub">CURIOSITY CARRIED YOU HOME</div>
   <div class="result-score" id="end-score">SCORE 0</div>
   <div class="press">— PRESS ENTER TO FALL AGAIN —</div>
   <div class="foot">ALICE HOLE · MESHY GAME ON · PROCEDURAL MODELS (MESHY SLOTS READY)</div>

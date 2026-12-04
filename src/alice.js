@@ -1,14 +1,13 @@
-// alice.js — Alice herself, falling down the rabbit hole (ALICE HOLE)
+// alice.js — Alice herself, falling through the Rabbit House (ALICE HOLE v2)
 //
 // A small procedural Alice: blue dress, white apron, blonde hair, falling
-// pose with the dress flaring. Her Wonderlight is a real SpotLight (warm
-// gold) + a PointLight (local spill) + a visible glow sprite + a beam.
-// The light level drives the beam — the same value the HUD reads.
+// pose with the dress flaring. v2: NO light rig — the house is lit by
+// daylight, so there is no SpotLight, no glow sprite, no beam, no light
+// radius. Her Curiosity lives in the HUD bar only (main.js).
 // Size state (normal / grow / shrink) scales the whole group and is driven
 // by main.js through setSizeState() with a smooth transition.
 
 import * as THREE from 'three';
-import { makeGlowSprite } from './creatures.js';
 
 export function createAlice(scene) {
   const g = new THREE.Group();
@@ -63,65 +62,29 @@ export function createAlice(scene) {
     shoe.position.set(s * 0.18, -1.5, 0.42);
     g.add(shoe);
   }
-  // Pocket watch on a chain at her waist — her own light source, warm gold.
+  // Pocket watch on a chain at her waist — a plain gold prop now, not a
+  // light source (the house is lit by daylight).
   const watch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 16),
-    new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.8, roughness: 0.25, emissive: 0xffc46a, emissiveIntensity: 0.8 }));
+    new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.8, roughness: 0.25, emissive: 0x664411, emissiveIntensity: 0.25 }));
   watch.rotation.x = Math.PI / 2;
   watch.position.set(0.3, -0.15, 0.45);
   g.add(watch);
-
-  // Wonderlight glow sprite + lights.
-  const glow = makeGlowSprite(0xffc46a, 5);
-  glow.position.set(0, 0.2, -0.4);
-  g.add(glow);
-  const spot = new THREE.SpotLight(0xffc46a, 540, 34, 0.5, 0.55, 1.4);
-  spot.position.set(0, 0.2, -0.4);
-  const spotTarget = new THREE.Object3D();
-  spotTarget.position.set(0, -2, -14);
-  g.add(spotTarget);
-  spot.target = spotTarget;
-  g.add(spot);
-  const spill = new THREE.PointLight(0xffb347, 17, 16, 1.8);
-  spill.position.set(0, 0.3, -1);
-  g.add(spill);
-  // Back-fill so Alice reads from behind (the camera side) in the dark.
-  const fill = new THREE.PointLight(0xffd9a0, 7, 8, 1.8);
-  fill.position.set(0, 1, 2.5);
-  g.add(fill);
-  // Visible beam (additive frustum, narrow at Alice, widening downward).
-  const coneMat = new THREE.MeshBasicMaterial({
-    color: 0xffc46a, transparent: true, opacity: 0.02,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-  });
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 3.1, 11, 20, 1, true), coneMat);
-  cone.name = 'beam';
-  cone.rotation.x = Math.PI / 2;
-  cone.position.set(0, 0.1, -7.4);
-  g.add(cone);
 
   scene.add(g);
 
   const state = {
     group: g,
-    // Light radius in world units — main.js drives this from the light value.
-    lightRadius: 34,
+    // v2: no light radius — the house is lit. Kept as 0 so the HUD/test
+    // hook never reads a stale radius.
+    lightRadius: 0,
     sizeState: 'normal', // normal | grow | shrink
     sizeScale: 1,
     targetScale: 1,
   };
 
-  /** light01: 0..1 Wonderlight level. Drives spot distance/intensity, glow, beam. */
-  function setLight(light01, radiusMul = 1) {
-    const r = (8 + light01 * 26) * radiusMul;
-    state.lightRadius = r;
-    spot.distance = r;
-    spot.intensity = 120 + light01 * 420;
-    spill.intensity = 4 + light01 * 16;
-    glow.scale.setScalar(0.9 + light01 * 1.6);
-    glow.material.opacity = 0.2 + light01 * 0.4;
-    cone.material.opacity = 0.008 + light01 * 0.012;
-    cone.scale.set(0.5 + light01 * 0.5, 1, 0.5 + light01 * 0.5);
-  }
+  /** v2 no-op (kept for call-site compatibility): curiosity lives in the
+   *  HUD bar only — there is no light to drive. */
+  function setLight() { /* daylight house: no light rig */ }
 
   function setSizeState(s) {
     state.sizeState = s;
@@ -132,12 +95,10 @@ export function createAlice(scene) {
     // Smooth scale transition toward the target (grow/shrink is VISIBLE).
     state.sizeScale += (state.targetScale - state.sizeScale) * Math.min(1, dt * 5);
     g.scale.setScalar(state.sizeScale);
-    // Falling bob + dress sway; the watch light aim follows the mouse.
+    // Falling bob + dress sway.
     g.rotation.z = Math.sin(t * 1.1) * 0.06;
     dress.scale.x = 1 + Math.sin(t * 2.2) * 0.05;
     dress.scale.z = 1 + Math.cos(t * 1.9) * 0.05;
-    spotTarget.position.x += (aim.x * 7 - spotTarget.position.x) * Math.min(1, dt * 6);
-    spotTarget.position.y += (-aim.y * 5 - 2 - spotTarget.position.y) * Math.min(1, dt * 6);
   }
 
   return {

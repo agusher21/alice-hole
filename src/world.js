@@ -1,15 +1,19 @@
-// world.js — the rabbit hole (ALICE HOLE)
+// world.js — the Rabbit House (ALICE HOLE v2)
 //
-// A 250-unit tunnel along -Z: layered parallax walls (earth + brick + roots),
-// floating Wonderland objects drifting past, dust motes, light shafts, and
-// the collectibles on a winding guide path. The palette shifts with depth:
-// dark tunnel browns -> teal/violet -> gold/pink Wonderland glow.
-// Everything procedural; zero network. Instanced meshes keep draw calls low.
+// A BRIGHT, warm house interior shaft along -Z: wallpapered walls,
+// bookshelves full of books, framed pictures, furniture drifting past
+// (chairs, tables, clocks, jars, cupboards), sun motes in warm daylight.
+// The world is LIT — full visibility everywhere, no darkness, no tunnel
+// walls, no murky void. The depth palette shifts between warm daylight
+// rooms: cream -> sage-cream -> dusty-rose cream. Everything procedural;
+// zero network. Instanced meshes keep draw calls low.
 
 import * as THREE from 'three';
 import {
   makeGlowSprite, makeTeacup, makePocketWatchProp, makeKeyProp, makeCake,
-  makeBottle, makeDoorProp, makeBookProp, makeCardProp, makeMushroomProp, makeTeapotProp,
+  makeBottle, makeDoorProp, makeBookProp, makeCardProp, makeTeapotProp,
+  makeChairProp, makeTableProp, makeClockProp, makeJarProp, makePictureProp,
+  makeCupboardProp, makePottedPlant, makeBookStack,
 } from './creatures.js';
 
 export const TUNNEL = {
@@ -20,11 +24,11 @@ export const TUNNEL = {
   gateZ: -228,
 };
 
-// Depth palette stops (fraction of the 230 m fall).
+// Depth palette stops (fraction of the 230 m fall) — all BRIGHT daylight.
 const PALETTE = [
-  { f: 0.0, bg: new THREE.Color(0x0d0805), fog: new THREE.Color(0x0d0805), amb: new THREE.Color(0x241a10) },
-  { f: 0.45, bg: new THREE.Color(0x061420), fog: new THREE.Color(0x061420), amb: new THREE.Color(0x0d1c2e) },
-  { f: 1.0, bg: new THREE.Color(0x180a1e), fog: new THREE.Color(0x180a1e), amb: new THREE.Color(0x2a1230) },
+  { f: 0.0, bg: new THREE.Color(0xf6ead0), fog: new THREE.Color(0xf6ead0), amb: new THREE.Color(0xfff2d8) },
+  { f: 0.45, bg: new THREE.Color(0xe9e8c8), fog: new THREE.Color(0xe9e8c8), amb: new THREE.Color(0xfff8e0) },
+  { f: 1.0, bg: new THREE.Color(0xf2d8c8), fog: new THREE.Color(0xf2d8c8), amb: new THREE.Color(0xffe8d8) },
 ];
 
 function seededRand(seed) {
@@ -35,50 +39,87 @@ function seededRand(seed) {
   };
 }
 
-function tunnelTexture() {
+// Wallpaper: warm cream, vertical dusty-rose / sage stripes, gold
+// pinstripes, tiny floral sprigs. Reads as a house at first sight.
+function wallpaperTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const g = c.getContext('2d');
-  // Earth base.
-  g.fillStyle = '#241708';
+  g.fillStyle = '#f6ead0';
   g.fillRect(0, 0, 512, 512);
-  // Brick bands.
-  for (let y = 0; y < 512; y += 42) {
-    g.fillStyle = y % 84 === 0 ? '#31200e' : '#2a1a0b';
-    g.fillRect(0, y, 512, 40);
-    g.fillStyle = 'rgba(0,0,0,0.55)';
-    g.fillRect(0, y + 40, 512, 2);
-    // Staggered vertical joints.
-    const off = (y / 42) % 2 ? 32 : 0;
-    for (let x = off; x < 512; x += 64) {
-      g.fillRect(x, y, 2, 40);
-    }
+  // Wide stripes.
+  const stripeColors = ['#ecd9b8', '#e2d9b8', '#f0dcc0'];
+  for (let x = 0, i = 0; x < 512; x += 64, i++) {
+    g.fillStyle = stripeColors[i % stripeColors.length];
+    g.fillRect(x, 0, 64, 512);
   }
-  // Roots: dark wandering strokes.
-  g.strokeStyle = 'rgba(12,6,2,0.85)';
-  g.lineWidth = 5;
-  for (let i = 0; i < 26; i++) {
+  // Thin gold pinstripes on the stripe borders.
+  g.fillStyle = 'rgba(201,162,39,0.55)';
+  for (let x = 0; x < 512; x += 64) {
+    g.fillRect(x - 1, 0, 2, 512);
+    g.fillRect(x + 62, 0, 2, 512);
+  }
+  // Floral sprigs: small dusty-rose petals + sage leaves, scattered.
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    g.fillStyle = 'rgba(196,106,122,0.5)';
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      g.beginPath();
+      g.ellipse(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4, 2.5, a, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(122,154,90,0.55)';
     g.beginPath();
-    let x = Math.random() * 512;
-    let y = Math.random() * 512;
-    g.moveTo(x, y);
-    for (let j = 0; j < 5; j++) {
-      x += (Math.random() - 0.5) * 90;
-      y += Math.random() * 70;
-      g.lineTo(x, y);
-    }
-    g.stroke();
-  }
-  // Gold dust flecks.
-  g.fillStyle = 'rgba(255,210,110,0.28)';
-  for (let i = 0; i < 220; i++) {
-    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    g.ellipse(x + 8, y + 8, 6, 2.5, 0.7, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,214,106,0.7)';
+    g.beginPath();
+    g.arc(x, y, 2.5, 0, Math.PI * 2);
+    g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 10);
+  tex.repeat.set(3, 8);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Warm wood floor planks.
+function floorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a8763e';
+  g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 64) {
+    g.fillStyle = (y / 64) % 2 ? '#9c6c38' : '#b08048';
+    g.fillRect(0, y, 512, 62);
+    g.fillStyle = 'rgba(60,35,10,0.6)';
+    g.fillRect(0, y + 62, 512, 2);
+    const off = (y / 64) % 2 ? 170 : 0;
+    for (let x = off; x < 512; x += 256) {
+      g.fillRect(x, y, 2, 62);
+    }
+  }
+  // Wood grain streaks.
+  g.strokeStyle = 'rgba(80,50,15,0.25)';
+  g.lineWidth = 2;
+  for (let i = 0; i < 60; i++) {
+    const y = Math.random() * 512;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(170, y + 6, 340, y - 6, 512, y + 3);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 14);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -86,57 +127,106 @@ function tunnelTexture() {
 export function buildWorld(scene) {
   const rand = seededRand(0xa11ce5);
 
-  // --- Tunnel shell: big cylinder, inside faces visible -------------------
-  const shellGeo = new THREE.CylinderGeometry(17, 17, 280, 24, 1, true);
+  // --- House shaft: big box, inside faces visible, wallpapered -----------
+  const shellGeo = new THREE.BoxGeometry(26, 22, 280);
   const shell = new THREE.Mesh(shellGeo, new THREE.MeshStandardMaterial({
-    map: tunnelTexture(), roughness: 1, metalness: 0, side: THREE.BackSide,
-    emissive: 0x2a1c0a, emissiveIntensity: 0.55,
+    map: wallpaperTexture(), roughness: 0.95, metalness: 0, side: THREE.BackSide,
   }));
   shell.name = 'shell';
-  shell.rotation.x = Math.PI / 2;
   shell.position.set(0, 4, -115);
   scene.add(shell);
 
-  // --- Wall rocks: instanced dark boulders hugging the shell ---------------
-  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x181008, roughness: 1, flatShading: true });
-  const rockCount = 220;
-  const rocks = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
-  const dummy = new THREE.Object3D();
-  let ri = 0;
-  for (let i = 0; i < rockCount; i++) {
-    const a = rand() * Math.PI * 2;
-    const z = 12 - rand() * 260;
-    const r = 14.5 + rand() * 2.5;
-    const s = 1.0 + rand() * 3.2;
-    dummy.position.set(Math.cos(a) * r, 4 + Math.sin(a) * r, z);
-    dummy.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
-    dummy.scale.set(s, s * (0.7 + rand() * 0.6), s);
-    dummy.updateMatrix();
-    rocks.setMatrixAt(ri++, dummy.matrix);
-  }
-  rocks.count = ri;
-  scene.add(rocks);
+  // --- Wood floor (the bottom of the shaft) --------------------------------
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 280),
+    new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.85 }));
+  floor.name = 'floor';
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, TUNNEL.floorY, -115);
+  scene.add(floor);
 
-  // --- Thorn / root clusters jutting into the path (collision in main.js) ---
-  const thornGeo = new THREE.ConeGeometry(0.5, 3.4, 8);
-  const thornMat = new THREE.MeshStandardMaterial({ color: 0x0e1a12, emissive: 0x1a4a2a, emissiveIntensity: 0.4, roughness: 0.9, flatShading: true });
-  const thornCount = 16;
-  const thorns = new THREE.InstancedMesh(thornGeo, thornMat, thornCount);
-  const thornSpots = [];
-  for (let i = 0; i < thornCount; i++) {
+  // --- Ceiling beams: dark wood, running along the shaft -------------------
+  const beamGeo = new THREE.BoxGeometry(0.7, 0.7, 280);
+  const beamMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  const beams = new THREE.InstancedMesh(beamGeo, beamMat, 4);
+  const dummy = new THREE.Object3D();
+  [[-10, 14.6], [-3.4, 14.6], [3.4, 14.6], [10, 14.6]].forEach(([x, y], i) => {
+    dummy.position.set(x, y, -115);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    beams.setMatrixAt(i, dummy.matrix);
+  });
+  scene.add(beams);
+
+  // --- Bookshelves: shelf boards + books along both side walls ------------
+  // Shelf boards (instanced boxes, warm wood).
+  const boardGeo = new THREE.BoxGeometry(0.5, 0.16, 7);
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.8 });
+  const shelfRows = [];
+  for (let z = 6; z > -236; z -= 9) {
+    for (const side of [-1, 1]) {
+      for (let r = 0; r < 3; r++) {
+        shelfRows.push({ x: side * 12.4, y: -3.5 + r * 4.2, z });
+      }
+    }
+  }
+  const boards = new THREE.InstancedMesh(boardGeo, boardMat, shelfRows.length);
+  shelfRows.forEach((s, i) => {
+    dummy.position.set(s.x, s.y, s.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    boards.setMatrixAt(i, dummy.matrix);
+  });
+  scene.add(boards);
+  // Books (instanced, per-instance colour — dusty reds, blues, greens, gold).
+  const bookGeo = new THREE.BoxGeometry(0.42, 1.0, 0.55);
+  const bookMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+  const bookColors = [0x7a1e2e, 0x2a4a7a, 0x4a7a3a, 0xc9a227, 0x6a3a7a, 0xb06030, 0x3a6a6a];
+  const bookCount = shelfRows.length * 9;
+  const books = new THREE.InstancedMesh(bookGeo, bookMat, bookCount);
+  const bookColor = new THREE.Color();
+  let bi = 0;
+  for (const s of shelfRows) {
+    for (let b = 0; b < 9; b++) {
+      const zz = s.z - 3 + b * 0.72 + (rand() - 0.5) * 0.12;
+      dummy.position.set(s.x, s.y + 0.58, zz);
+      dummy.rotation.set(0, (rand() - 0.5) * 0.12, (rand() - 0.5) * 0.08);
+      dummy.scale.set(1, 0.85 + rand() * 0.35, 1);
+      dummy.updateMatrix();
+      books.setMatrixAt(bi, dummy.matrix);
+      books.setColorAt(bi, bookColor.setHex(bookColors[Math.floor(rand() * bookColors.length)]));
+      bi++;
+    }
+  }
+  books.count = bi;
+  scene.add(books);
+
+  // --- Framed pictures on the walls (house art) ----------------------------
+  const pictures = [];
+  for (let i = 0; i < 10; i++) {
+    const p = makePictureProp();
+    const side = i % 2 ? 1 : -1;
+    p.position.set(side * 12.55, -1 + (i % 4) * 3.2, 0 - i * 24 - rand() * 6);
+    p.rotation.y = side * Math.PI / 2;
+    p.scale.setScalar(1.1 + rand() * 0.4);
+    scene.add(p);
+    pictures.push(p);
+  }
+
+  // --- Toppling book stacks jutting into the path (collision in main.js) ---
+  const bookSpots = [];
+  for (let i = 0; i < 16; i++) {
+    const stack = makeBookStack();
     const side = i % 2 ? 1 : -1;
     const z = -18 - i * 14 - rand() * 6;
     const x = side * (7.5 + rand() * 3.5);
-    const y = -2 + rand() * 10;
-    dummy.position.set(x, y, z);
-    dummy.rotation.set(0, 0, side * (Math.PI / 2 + (rand() - 0.5) * 0.6));
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    thorns.setMatrixAt(i, dummy.matrix);
-    thornSpots.push({ pos: new THREE.Vector3(x - side * 1.6, y, z), radius: 1.6 });
+    const y = -6.2 + rand() * 2;
+    stack.position.set(x, y, z);
+    stack.rotation.y = rand() * Math.PI;
+    scene.add(stack);
+    bookSpots.push({ pos: new THREE.Vector3(x - side * 1.6, y + 0.6, z), radius: 1.6 });
   }
-  scene.add(thorns);
 
   // --- Floating doors (obstacles, collision in main.js) ---------------------
   const doors = [];
@@ -152,18 +242,20 @@ export function buildWorld(scene) {
     doors.push(d);
   });
 
-  // --- Floating Wonderland objects (decorative drifters, 3 parallax depths) -
+  // --- Floating house furniture (decorative drifters, 3 parallax depths) ---
   const drifters = [];
   const drifterMakers = [
+    () => makeChairProp(), () => makeTableProp(), () => makeClockProp(),
+    () => makeJarProp(), () => makePictureProp(), () => makeCupboardProp(),
     () => makeTeapotProp(), () => makePocketWatchProp(), () => makeKeyProp(),
-    () => makeBookProp(), () => makeCardProp(rand() > 0.5), () => makeMushroomProp(1.1),
-    () => makeTeacup(), () => makeDoorProp(),
+    () => makeBookProp(), () => makeCardProp(rand() > 0.5),
+    () => makeTeacup(), () => makeDoorProp(), () => makePottedPlant(),
   ];
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 56; i++) {
     const maker = drifterMakers[i % drifterMakers.length];
     const d = maker();
     const layer = i % 3; // 0 near wall (slow), 1 mid, 2 near path (fast)
-    const z = 8 - (i / 44) * 245 - rand() * 4;
+    const z = 8 - (i / 56) * 245 - rand() * 4;
     const x = layer === 0 ? (rand() > 0.5 ? 1 : -1) * (10 + rand() * 2.5)
       : layer === 1 ? (rand() * 2 - 1) * 9
       : (rand() * 2 - 1) * 6;
@@ -175,28 +267,28 @@ export function buildWorld(scene) {
     drifters.push(d);
   }
 
-  // --- Dust motes: gold points, two depths ----------------------------------
-  const moteCount = 700;
+  // --- Sun motes: warm dust in the daylight ---------------------------------
+  const moteCount = 500;
   const moteGeo = new THREE.BufferGeometry();
   const motePos = new Float32Array(moteCount * 3);
   for (let i = 0; i < moteCount; i++) {
-    motePos[i * 3] = (rand() * 2 - 1) * 26;
+    motePos[i * 3] = (rand() * 2 - 1) * 24;
     motePos[i * 3 + 1] = -7 + rand() * 22;
     motePos[i * 3 + 2] = 12 - rand() * 255;
   }
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
   const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
-    color: 0xffd76a, size: 0.13, transparent: true, opacity: 0.8,
-    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
+    color: 0xfff2c0, size: 0.16, transparent: true, opacity: 0.55,
+    depthWrite: false, sizeAttenuation: true,
   }));
   scene.add(motes);
 
-  // --- Light shafts from the hole above (faint — they must not read as solid) --
+  // --- Sunbeams from the hole above (soft, warm — daylight, not a lamp) ----
   const shafts = [];
   const shaftGroup = new THREE.Group();
   shaftGroup.name = 'shafts';
   const shaftMat = new THREE.MeshBasicMaterial({
-    color: 0xffc46a, transparent: true, opacity: 0.012,
+    color: 0xfff2c0, transparent: true, opacity: 0.02,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
   });
   for (let i = 0; i < 5; i++) {
@@ -209,22 +301,19 @@ export function buildWorld(scene) {
   }
   scene.add(shaftGroup);
 
-  // --- Ambient glow lights (cheap, static, breathe) --------------------------
-  const glowLight1 = new THREE.PointLight(0x2fd4ff, 55, 55, 1.8);
+  // --- Warm accent lights (the house is already lit — these are accents) ----
+  const glowLight1 = new THREE.PointLight(0xffd9a0, 30, 55, 1.8);
   glowLight1.position.set(-8, 2, -80);
   scene.add(glowLight1);
-  const glowLight2 = new THREE.PointLight(0xff5fa8, 45, 55, 1.8);
+  const glowLight2 = new THREE.PointLight(0xffc0d0, 25, 55, 1.8);
   glowLight2.position.set(9, 3, -160);
   scene.add(glowLight2);
-  const glowLight3 = new THREE.PointLight(0xffd76a, 70, 60, 1.8);
+  const glowLight3 = new THREE.PointLight(0xffd76a, 35, 60, 1.8);
   glowLight3.position.set(0, 4, -222);
   scene.add(glowLight3);
-  const glowLight4 = new THREE.PointLight(0xffc46a, 45, 50, 1.8);
+  const glowLight4 = new THREE.PointLight(0xcfe8b0, 22, 50, 1.8);
   glowLight4.position.set(0, 3, -40);
   scene.add(glowLight4);
-  const glowLight5 = new THREE.PointLight(0xff5fa8, 40, 50, 1.8);
-  glowLight5.position.set(0, 3, -195);
-  scene.add(glowLight5);
 
   // --- Collectibles ----------------------------------------------------------
   function placeCollectible(make, z, x, y) {
@@ -324,13 +413,13 @@ export function buildWorld(scene) {
     }
     motes.position.x = Math.sin(t * 0.05) * 2.5;
     motes.position.y = Math.sin(t * 0.08) * 0.6;
-    glowLight1.intensity = 55 + Math.sin(t * 0.7) * 12;
-    glowLight2.intensity = 45 + Math.sin(t * 0.9 + 2) * 10;
-    glowLight3.intensity = 70 + Math.sin(t * 1.1) * 14;
+    glowLight1.intensity = 30 + Math.sin(t * 0.7) * 6;
+    glowLight2.intensity = 25 + Math.sin(t * 0.9 + 2) * 5;
+    glowLight3.intensity = 35 + Math.sin(t * 1.1) * 7;
   }
 
   return {
     teacups, watches, keys, cakes, bottles, collectibles,
-    drifters, doors, thornSpots, update, applyDepthPalette,
+    drifters, doors, bookSpots, update, applyDepthPalette,
   };
 }

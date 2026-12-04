@@ -500,6 +500,179 @@ function proceduralGateDoor() {
 }
 
 // ---------------------------------------------------------------------------
+// House props — "Rumah Kelinci": the bright Rabbit House (v2 rework).
+// Warm wood, cream, brass. These are set dressing / drifters / obstacles
+// for the house-shaft fall. No light rigs, no glow — the house is lit.
+// ---------------------------------------------------------------------------
+
+export function makeChairProp() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.8 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), wood);
+  seat.position.y = 0.55;
+  g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.1), wood);
+  back.position.set(0, 1.1, -0.42);
+  g.add(back);
+  for (const [x, z] of [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.1), wood);
+    leg.position.set(x, 0.27, z);
+    g.add(leg);
+  }
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0xc46a7a, roughness: 0.9 }));
+  cushion.position.y = 0.65;
+  g.add(cushion);
+  return g;
+}
+
+export function makeTableProp() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.75 });
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.1, 18), wood);
+  top.position.y = 0.85;
+  g.add(top);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.85, 10), wood);
+  leg.position.y = 0.42;
+  g.add(leg);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.08, 14), wood);
+  base.position.y = 0.04;
+  g.add(base);
+  const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.95, 0.25, 18),
+    new THREE.MeshStandardMaterial({ color: 0xf2e8d8, roughness: 0.95 }));
+  cloth.position.y = 0.78;
+  g.add(cloth);
+  return g;
+}
+
+export function makeClockProp() {
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.09, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0x6a4a1a, metalness: 0.6, roughness: 0.35 }));
+  g.add(rim);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.48, 24),
+    new THREE.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.4 }));
+  g.add(face);
+  const handMat = new THREE.MeshBasicMaterial({ color: 0x1a1a22 });
+  const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.32, 0.01), handMat);
+  h1.position.set(0.08, 0.08, 0.02);
+  h1.rotation.z = -0.9;
+  g.add(h1);
+  const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.01), handMat);
+  h2.position.set(-0.05, 0.05, 0.02);
+  h2.rotation.z = 0.6;
+  g.add(h2);
+  const pin = new THREE.Mesh(new THREE.CircleGeometry(0.05, 10), handMat);
+  pin.position.z = 0.03;
+  g.add(pin);
+  return g;
+}
+
+export function makeJarProp() {
+  const g = new THREE.Group();
+  const glass = new THREE.MeshStandardMaterial({ color: 0xcfe8e0, transparent: true, opacity: 0.55, roughness: 0.15 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.7, 14), glass);
+  g.add(body);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 14),
+    new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.7, roughness: 0.3 }));
+  lid.position.y = 0.4;
+  g.add(lid);
+  const jam = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.4, 14),
+    new THREE.MeshStandardMaterial({ color: 0xc03048, roughness: 0.4 }));
+  jam.position.y = -0.1;
+  g.add(jam);
+  return g;
+}
+
+export function makePictureProp() {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.9, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x6a4a1a, metalness: 0.5, roughness: 0.4 }));
+  g.add(frame);
+  // A tiny painted landscape: sky, hills, sun.
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 160;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#a8d8e8';
+  c.fillRect(0, 0, 128, 100);
+  c.fillStyle = '#ffd76a';
+  c.beginPath(); c.arc(100, 28, 14, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#7ab86a';
+  c.fillRect(0, 95, 128, 65);
+  c.fillStyle = '#4a8a4a';
+  c.beginPath(); c.moveTo(0, 100); c.lineTo(40, 60); c.lineTo(80, 100); c.closePath(); c.fill();
+  c.fillStyle = '#c46a7a';
+  c.fillRect(52, 110, 24, 22);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.7),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+  art.position.z = 0.06;
+  g.add(art);
+  return g;
+}
+
+export function makeCupboardProp() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6a3e1e, roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 0.7), wood);
+  g.add(body);
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.75 });
+  for (const s of [-1, 1]) {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.9, 0.06), doorMat);
+    door.position.set(s * 0.38, 0, 0.38);
+    g.add(door);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.8, roughness: 0.25 }));
+    knob.position.set(s * 0.1, 0, 0.44);
+    g.add(knob);
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.1, 0.85), wood);
+  top.position.y = 1.15;
+  g.add(top);
+  return g;
+}
+
+export function makePottedPlant() {
+  const g = new THREE.Group();
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.38, 0.6, 14),
+    new THREE.MeshStandardMaterial({ color: 0xb06030, roughness: 0.85 }));
+  pot.position.y = 0.3;
+  g.add(pot);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4a8a4a, roughness: 0.8 });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.1, 6), leafMat);
+    leaf.position.set(Math.cos(a) * 0.25, 1.0, Math.sin(a) * 0.25);
+    leaf.rotation.set(Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5);
+    g.add(leaf);
+  }
+  return g;
+}
+
+// A toppling stack of books — the house obstacle (replaces thorn clusters).
+export function makeBookStack() {
+  const g = new THREE.Group();
+  const colors = [0x7a1e2e, 0x2a4a7a, 0x4a7a3a, 0xc9a227, 0x6a3a7a];
+  for (let i = 0; i < 4; i++) {
+    const book = new THREE.Mesh(new THREE.BoxGeometry(1.1 - i * 0.12, 0.22, 0.8),
+      new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.75 }));
+    book.position.set((Math.random() - 0.5) * 0.2, 0.12 + i * 0.24, (Math.random() - 0.5) * 0.15);
+    book.rotation.y = (Math.random() - 0.5) * 0.7;
+    book.rotation.z = (Math.random() - 0.5) * 0.12;
+    g.add(book);
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(1.0 - i * 0.12, 0.16, 0.72),
+      new THREE.MeshStandardMaterial({ color: 0xf2ecd8, roughness: 0.95 }));
+    pages.position.copy(book.position);
+    pages.position.x += 0.04;
+    pages.rotation.copy(book.rotation);
+    g.add(pages);
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------------------
 // Public loaders — GLB first, procedural fallback
 // ---------------------------------------------------------------------------
 

@@ -94,18 +94,18 @@ await page.screenshot({ path: path.join(SHOTS, '02-descent.png') });
 
 // --- Light drains --- (a teacup picked up mid-window adds +14, so account
 // for cups gained and game-seconds elapsed instead of a raw light delta)
-const light0 = s.light, cups0 = s.cups, el0 = s.elapsed;
+const cur0 = s.curiosity, cups0 = s.cups, el0 = s.elapsed;
 await sleep(3000);
 s = await state();
-const expectMax = light0 - 0.4 * (s.elapsed - el0) + 14 * (s.cups - cups0);
-check('Wonderlight drains over time', s.light <= expectMax, `${light0.toFixed(1)} -> ${s.light.toFixed(1)} (elapsed +${(s.elapsed - el0).toFixed(1)}s, cups +${s.cups - cups0})`);
+const expectMax = cur0 - 0.4 * (s.elapsed - el0) + 14 * (s.cups - cups0);
+check('Curiosity drains over time', s.curiosity <= expectMax, `${cur0.toFixed(1)} -> ${s.curiosity.toFixed(1)} (elapsed +${(s.elapsed - el0).toFixed(1)}s, cups +${s.cups - cups0})`);
 
 // --- Teacup refuel (teleport nearest cup to Alice) ---
-await page.evaluate(() => window.__ALICE.setLight(50));
+await page.evaluate(() => window.__ALICE.setCuriosity(50));
 await page.evaluate(() => window.__ALICE.collectNearest('teacup'));
 await sleep(400);
 s = await state();
-check('teacup refuels light (+14)', s.light > 50, `light=${s.light.toFixed(1)} (was 50)`);
+check('teacup refuels curiosity (+14)', s.curiosity > 50, `curiosity=${s.curiosity.toFixed(1)} (was 50)`);
 check('teacup counted', s.cups >= 1, `cups=${s.cups}`);
 await page.screenshot({ path: path.join(SHOTS, '03-teacup.png') });
 
@@ -114,7 +114,8 @@ await page.evaluate(() => window.__ALICE.collectNearest('cake'));
 // Poll until the scale lerp settles (headless fps is low — a fixed sleep races it).
 for (let i = 0; i < 20; i++) { s = await state(); if (s.sizeScale > 1.3) break; await sleep(250); }
 check('cake grows Alice (sizeState=grow, scale>1.3)', s.sizeState === 'grow' && s.sizeScale > 1.3, `size=${s.sizeState} scale=${s.sizeScale.toFixed(2)}`);
-check('grow widens light radius', s.lightRadius > 20, `radius=${s.lightRadius.toFixed(1)}m`);
+check('grow widens nothing dark — scene stays bright (bg luminance > 0.6)', (await page.evaluate(() => window.__ALICE.sceneInfo())).luminance > 0.6, JSON.stringify(await page.evaluate(() => window.__ALICE.sceneInfo())));
+check('HUD meter reads CURIOSITY', (await page.evaluate(() => document.getElementById('curiosity-label').textContent)).includes('CURIOSITY'), await page.evaluate(() => document.getElementById('curiosity-label').textContent));
 await page.screenshot({ path: path.join(SHOTS, '04-grow.png') });
 
 // --- Bottle shrinks Alice ---
@@ -123,16 +124,18 @@ for (let i = 0; i < 20; i++) { s = await state(); if (s.sizeScale < 0.8) break; 
 check('bottle shrinks Alice (sizeState=shrink, scale<0.8)', s.sizeState === 'shrink' && s.sizeScale < 0.8, `size=${s.sizeState} scale=${s.sizeScale.toFixed(2)}`);
 await page.screenshot({ path: path.join(SHOTS, '05-shrink.png') });
 
-// --- Cat hit deducts light ---
-await page.evaluate(() => window.__ALICE.setLight(80));
+// --- Cat hit deducts curiosity (-12) --- (a teacup picked up mid-window
+// adds +14, so account for cups gained like the drain check does)
+const catCups0 = (await state()).cups;
+await page.evaluate(() => window.__ALICE.setCuriosity(80));
 await page.evaluate(() => window.__ALICE.forceCat());
 await sleep(1500);
 s = await state();
-check('Cat hit deducts light (-12)', s.light < 80, `light=${s.light.toFixed(1)} (was 80)`);
+check('Cat hit deducts curiosity (-12)', s.curiosity < 80 + 14 * (s.cups - catCups0) - 6, `curiosity=${s.curiosity.toFixed(1)} (was 80, cups +${s.cups - catCups0})`);
 await page.screenshot({ path: path.join(SHOTS, '06-cat.png') });
 
 // --- Gate reachable: warp near the gate, drift in, win ---
-await page.evaluate(() => { const st = window.__ALICE.state(); if (st.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-226); window.__ALICE.setLight(99); });
+await page.evaluate(() => { const st = window.__ALICE.state(); if (st.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-226); window.__ALICE.setCuriosity(99); });
 await sleep(4000);
 s = await state();
 check('gate reached at 230m (win)', s.state === 'won' && s.depth >= 229, `state=${s.state} depth=${s.depth.toFixed(0)}m score=${Math.floor(s.score)}`);
@@ -145,10 +148,10 @@ s = await state();
 check('restart works from end screen', s.state === 'playing' && s.depth < 5, `state=${s.state} depth=${s.depth.toFixed(1)}`);
 
 // --- Lose path: drain the light to zero (0.4 light dies in ~0.5s, before the first teacup) ---
-await page.evaluate(() => window.__ALICE.setLight(0.4));
+await page.evaluate(() => window.__ALICE.setCuriosity(0.4));
 await sleep(3000);
 s = await state();
-check('light-out ends the run (lost)', s.state === 'lost', `state=${s.state}`);
+check('curiosity-out ends the run (TOO DULL)', s.state === 'lost' && (await page.evaluate(() => document.getElementById('end-title').textContent)) === 'TOO DULL', `state=${s.state} title=${await page.evaluate(() => document.getElementById('end-title').textContent)}`);
 await page.screenshot({ path: path.join(SHOTS, '08-lose.png') });
 }
 
@@ -158,7 +161,7 @@ const runs = [];
 for (let run = 0; run < 3; run++) {
   await page.keyboard.press('Enter');
   await sleep(500);
-  await page.evaluate(() => window.__ALICE.setLight(100));
+  await page.evaluate(() => window.__ALICE.setCuriosity(100));
   const t0 = Date.now();
   let last;
   // Steer gently toward the guide path centre with small random nudges.

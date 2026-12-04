@@ -1,5 +1,5 @@
 #!/bin/bash
-# build-video.sh — Alice Hole demo video v1 (16:9, ~41.5s) from REAL motion frames.
+# build-video.sh — Alice Hole demo video v2 (Rabbit House rework) (16:9, ~41.5s) from REAL motion frames.
 # Motion rule (Toni 2 Dec): no zoompan stills as video body — gameplay must
 # move. Only the title card is a zoompan still; the end card is the game's
 # own win screen held (a real gameplay frame).
@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")"
 MF=video-frames
 NAR=narration
-OUT=../alice-hole-demo-v1.mp4
+OUT=../alice-hole-demo-v2.mp4
 FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 
 # Segments (video): title 6.0 | descent 6.0 (90f@15) | teacups 4.53 (68f@15)
@@ -35,13 +35,13 @@ ffmpeg -v error -y -f concat -safe 0 -i concat.txt -c copy video-nocap.mp4
 
 # Captions (match narration; windows = narration start/end)
 mkdir -p captions
-printf 'This is Alice Hole.\nAlice is falling down the rabbit hole.\nHer light is her life.' > captions/c1.txt
-printf 'She falls fast. Steer with the keys,\nand watch the light drain as she drops.' > captions/c2.txt
-printf 'Teacups feed the light.\nChain them, and the combo grows.' > captions/c3.txt
-printf 'Eat Me cake makes Alice grow.\nBigger light, but it drains faster.' > captions/c4.txt
+printf 'This is Alice Hole.\nAlice is falling through the Rabbit House.\nHer curiosity keeps her falling.' > captions/c1.txt
+printf 'She falls fast. Steer with the keys or the mouse,\nand watch her curiosity drain as she drops.' > captions/c2.txt
+printf 'Teacups top her curiosity back up.\nChain them, and the combo grows.' > captions/c3.txt
+printf 'Eat Me cake makes Alice grow.\nBigger and faster, but curiosity drains quicker.' > captions/c4.txt
 printf 'Drink Me shrinks her down.\nSmaller target, slower drain.\nThe Cat hunts only while you can see it.' > captions/c5.txt
 printf 'Two hundred and thirty meters down,\nthe Wonderland Gate waits.' > captions/c6.txt
-printf 'Reach the gate before your light runs out.\nAlice Hole, made with Meshy.\nPlay it free, in your browser.' > captions/c7.txt
+printf 'Reach the gate before the fall gets boring.\nAlice Hole, made with Meshy.\nPlay it free, in your browser.' > captions/c7.txt
 
 # Boundaries: S1 0-6.0, S2 6.0-12.0, S3 12.0-16.53, S4 16.53-21.53, S5 21.53-28.53, S6 28.53-35.53, S7 35.53-41.53
 # Narration windows (+0.4s): c1 0.4-5.9, c2 6.4-11.9, c3 12.4-16.4, c4 16.93-21.4, c5 21.93-28.4, c6 28.93-35.4, c7 35.93-41.4

@@ -78,23 +78,23 @@ console.log('STATE after load:', JSON.stringify(await state()));
 await page.screenshot({ path: path.join(OUT, 'title.png') });
 
 // S2 descent — start the run, fall 6 game-seconds (90 frames @15fps)
-await page.evaluate(() => { window.__ALICE.start(); window.__ALICE.setLight(99); });
+await page.evaluate(() => { window.__ALICE.start(); window.__ALICE.setCuriosity(99); });
 await captureScene('descent', 90);
 
 // S3 teacups — warp to the cup path, collect, ~4.5 game-seconds
-await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-28); window.__ALICE.setLight(99); });
+await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-28); window.__ALICE.setCuriosity(99); });
 await captureScene('teacups', 68);
 
 // S4 grow — warp to a cake, eat it, grown Alice falls, 5 game-seconds
-await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-58); window.__ALICE.setLight(99); window.__ALICE.collectNearest('cake'); });
+await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-58); window.__ALICE.setCuriosity(99); window.__ALICE.collectNearest('cake'); });
 await captureScene('grow', 75);
 
 // S5 shrink + Cat — warp near the Cat, drink, Cat fades in and lunges, 7 s
-await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-48); window.__ALICE.setLight(99); window.__ALICE.collectNearest('bottle'); window.__ALICE.forceCat(); });
+await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-48); window.__ALICE.setCuriosity(99); window.__ALICE.collectNearest('bottle'); window.__ALICE.forceCat(); });
 await captureScene('cat', 105);
 
 // S6 gate — warp near the gate, drift in, win, 7 game-seconds
-await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-212); window.__ALICE.setLight(99); });
+await page.evaluate(() => { const s = window.__ALICE.state(); if (s.state !== 'playing') window.__ALICE.start(); window.__ALICE.warp(-212); window.__ALICE.setCuriosity(99); });
 await captureScene('gate', 105);
 
 // S7 end card — the win screen, held
