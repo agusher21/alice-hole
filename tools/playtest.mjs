@@ -126,12 +126,23 @@ await page.screenshot({ path: path.join(SHOTS, '05-shrink.png') });
 
 // --- Cat hit deducts curiosity (-12) --- (a teacup picked up mid-window
 // adds +14, so account for cups gained like the drain check does)
+// RACE FIX (4 Dec, parent playtest): Alice can still be invulnerable from
+// a hazard hit during the bottle poll, and at speed 5 the Cat's 2 s lunge
+// window is short in real time — the old fixed 1.5 s sleep raced invuln
+// expiry and failed twice (79.6, no hit) even though the Cat mechanics
+// work (probe: hit lands, invuln 1.20). Wait for invuln to clear first,
+// then poll for the hit instead of a fixed sleep.
 const catCups0 = (await state()).cups;
+for (let i = 0; i < 10; i++) { s = await state(); if (s.invuln <= 0) break; await sleep(200); }
 await page.evaluate(() => window.__ALICE.setCuriosity(80));
 await page.evaluate(() => window.__ALICE.forceCat());
-await sleep(1500);
-s = await state();
-check('Cat hit deducts curiosity (-12)', s.curiosity < 80 + 14 * (s.cups - catCups0) - 6, `curiosity=${s.curiosity.toFixed(1)} (was 80, cups +${s.cups - catCups0})`);
+let catHit = false;
+for (let i = 0; i < 15; i++) {
+  await sleep(200);
+  s = await state();
+  if (s.curiosity < 80 + 14 * (s.cups - catCups0) - 6) { catHit = true; break; }
+}
+check('Cat hit deducts curiosity (-12)', catHit, `curiosity=${s.curiosity.toFixed(1)} (was 80, cups +${s.cups - catCups0})`);
 await page.screenshot({ path: path.join(SHOTS, '06-cat.png') });
 
 // --- Gate reachable: warp near the gate, drift in, win ---
