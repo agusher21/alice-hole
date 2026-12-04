@@ -19,7 +19,7 @@ Alice falls down the rabbit hole. Her Wonderlight is her life.
 
 ## The rules
 
-- **Wonderlight drains** as you fall (~0.7/s). At 0, the dark takes you.
+- **Wonderlight drains** as you fall (~0.65/s). At 0, the dark takes you.
 - **Teacups** (+14 light) refuel you. Chain pickups for a combo (up to ×5).
 - **Pocket watches** and **little keys** are worth +150 score each.
 - **🍰 Eat Me cake — GROW:** Alice gets visibly bigger, her light radius

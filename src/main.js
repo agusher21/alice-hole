@@ -171,7 +171,7 @@ const SIZE = {
   grow: { scale: 1.45, drain: 1.6, radius: 1.5, speed: 1.12, hitbox: 1.35 },
   shrink: { scale: 0.62, drain: 0.55, radius: 0.7, speed: 0.85, hitbox: 0.7 },
 };
-const BASE_DRAIN = 0.7; // per second — tuned so a decent run reaches the gate (~50 s)
+const BASE_DRAIN = 0.65; // per second — tuned so a decent run reaches the gate (~50 s)
 
 const keys = {};
 const aim = { x: 0, y: 0 };
